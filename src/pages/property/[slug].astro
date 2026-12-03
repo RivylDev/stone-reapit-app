@@ -10,6 +10,13 @@ import {
   propertyHref,
 } from '../../lib/queries/sections';
 import { toParagraphs, toPlainText } from '../../lib/rich-text';
+import {
+  formatAuction,
+  formatInspection,
+  listingTimeZone,
+  upcomingAuction,
+  upcomingInspections,
+} from '../../lib/open-homes';
 
 /*
  * Server-rendered, always. This is the template behind ~5,200 listing pages and
@@ -114,6 +121,25 @@ const specs = listing
   : [];
 
 const landSize = listing ? formatLandSize(listing.landSize, listing.landSizeUnit) : null;
+
+/*
+ * Booked open homes and the auction, in the listing's own time zone. Live
+ * listings only: a sold or leased property has nothing left to attend.
+ */
+const OPEN_FOR_INSPECTION = new Set(['forSale', 'underOffer', 'forRent']);
+const timeZone = listingTimeZone(listing?.state ?? null);
+const now = new Date();
+const openHomes = listing && OPEN_FOR_INSPECTION.has(listing.status)
+  ? upcomingInspections(listing.inspections, now).map((i) => formatInspection(i, timeZone))
+  : [];
+const auctionAt = listing && OPEN_FOR_INSPECTION.has(listing.status)
+  ? upcomingAuction(listing.auctionAt, now)
+  : null;
+const auctionWhen = auctionAt ? formatAuction(auctionAt, timeZone) : null;
+const auctionWhere = listing
+  ? ([listing.auctionVenueDetails?.name, listing.auctionVenueDetails?.address]
+      .filter(Boolean).join(', ') || listing.auctionVenue || null)
+  : null;
 const listedOn = listing ? formatDate(listing.listedAt) : null;
 const soldOn = listing ? formatDate(listing.soldAt) : null;
 
@@ -249,6 +275,24 @@ const telHref = (phone: string) => `tel:${phone.replace(/\s+/g, '')}`;
                   )}
                 </ul>
               </header>
+
+              {(openHomes.length > 0 || auctionWhen) && (
+                <section class="detail-block" aria-labelledby="inspect-heading">
+                  <h2 class="block-heading" id="inspect-heading">
+                    {openHomes.length > 0 ? 'Open homes' : 'Auction'}
+                  </h2>
+                  {openHomes.length > 0 && (
+                    <ul class="feature-list">
+                      {openHomes.map((when) => <li>{when}</li>)}
+                    </ul>
+                  )}
+                  {auctionWhen && (
+                    <p class="auction-line">
+                      <strong>Auction</strong> {auctionWhen}{auctionWhere ? `, ${auctionWhere}` : ''}
+                    </p>
+                  )}
+                </section>
+              )}
 
               {listing.headline && <h2 class="detail-headline">{listing.headline}</h2>}
 
@@ -455,6 +499,7 @@ const telHref = (phone: string) => `tel:${phone.replace(/\s+/g, '')}`;
   .detail-description p { margin: 0; white-space: pre-line; line-height: 1.6; }
 
   .detail-block { display: flex; flex-direction: column; gap: var(--stone-space-sm); }
+  .auction-line { margin: 0; font-size: 0.95rem; }
   .block-heading {
     margin: 0; font-size: 0.8rem; font-weight: 600; text-transform: uppercase;
     letter-spacing: 0.06em; color: var(--stone-ink-muted);

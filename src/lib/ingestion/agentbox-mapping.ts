@@ -31,6 +31,7 @@
 
 import type { Listing, ListingStatus } from '../types/listing.ts';
 import type { SourceAgent, SourceOffice } from './source.ts';
+import { publicFeatures } from '../feature-policy.ts';
 
 /* -------------------------------------------------------------- accessors -- */
 
@@ -331,7 +332,7 @@ export function mapListing(raw: unknown): Listing {
     // Present on /listings only when named in `include`; always on the detail
     // endpoint.
     description: asString(pick(raw, 'mainDescription')) ?? '',
-    features: mapFeatures(pick(raw, 'property.features')),
+    features: publicFeatures(mapFeatures(pick(raw, 'property.features'))),
 
     // `images` is absent from the list endpoint entirely — no `include` value
     // adds it. A list-only sync yields empty arrays here, by design.

@@ -64,3 +64,24 @@ export function isPublishableStaff(staff: StaffVisibility): boolean {
 
   return staff.role !== null && !NON_PUBLIC_ROLES.includes(staff.role);
 }
+
+/**
+ * Offices Stone has closed but kept in Agentbox, renamed with a "Z Archived"
+ * prefix so they sort to the bottom of the CRM. Staging on 4th Dec 2026 had 14
+ * of 80, spelled every way: "Z- Archived - Dee Why", "z_archived_Stone Real
+ * Estate Carrara", "ZArchived_Stone Engadine", "Z-Archived Stone Real Estate
+ * Erina". Stripping spaces, hyphens and underscores folds them all to
+ * "zarchived...".
+ *
+ * They must not appear in the directory, have an office page, or be named on a
+ * listing or agent: one of them was the nearest office to Brisbane.
+ */
+export function isArchivedOfficeName(name: string | null): boolean {
+  return (name ?? '').replace(/[\s_-]/g, '').toLowerCase().startsWith('zarchived');
+}
+
+/** SQL twin of `isArchivedOfficeName`: true for offices that may be shown. */
+export function activeOfficeSql(alias = 'o'): string {
+  return `LOWER(REPLACE(REPLACE(REPLACE(COALESCE(${alias}.name, ''), ' ', ''), '-', ''), '_', '')) `
+    + "NOT LIKE 'zarchived%'";
+}

@@ -2,6 +2,8 @@ import type {
   AuctionVenueDetails, ListingDocument, ListingInspection, ListingLink, ListingStatus,
 } from '../types/listing.ts';
 import { cardPriceLabel } from '../price-label.ts';
+import { activeOfficeSql } from '../directory-policy.ts';
+import { publicFeatures } from '../feature-policy.ts';
 
 /**
  * The listing search.
@@ -531,7 +533,7 @@ async function hydrate(db: D1Database, row: DetailRow): Promise<ListingDetail> {
     ).bind(listingId),
     db.prepare(
       'SELECT office_id, name, suburb, state, postcode, phone, email FROM offices '
-      + 'WHERE office_id = ? AND deleted_at IS NULL',
+      + `WHERE office_id = ? AND deleted_at IS NULL AND ${activeOfficeSql('offices')}`,
     ).bind(row.office_id ?? ''),
   ]);
 
@@ -584,7 +586,7 @@ async function hydrate(db: D1Database, row: DetailRow): Promise<ListingDetail> {
     landSizeUnit: row.land_size_unit,
     headline: row.headline ?? '',
     description: row.description ?? '',
-    features: parseJsonArray<string>(row.features),
+    features: publicFeatures(parseJsonArray<string>(row.features)),
     images,
     floorplans: parseJsonArray<ListingFloorplan>(row.floorplans),
     videoUrl: row.video_url,

@@ -1,4 +1,4 @@
-import { NON_PUBLIC_ROLES, PUBLIC_STAFF_SECTION } from '../directory-policy.ts';
+import { NON_PUBLIC_ROLES, PUBLIC_STAFF_SECTION, activeOfficeSql } from '../directory-policy.ts';
 import { PUBLIC_STATUSES } from './sections.ts';
 
 /**
@@ -151,7 +151,7 @@ export async function listOffices(db: D1Database): Promise<OfficeSummary[]> {
   const [officeResult, listingResult, agentResult] = await db.batch<any>([
     db.prepare(
       `SELECT ${OFFICE_COLUMNS} FROM offices o `
-      + 'WHERE o.deleted_at IS NULL ORDER BY o.name COLLATE NOCASE ASC',
+      + `WHERE o.deleted_at IS NULL AND ${activeOfficeSql()} ORDER BY o.name COLLATE NOCASE ASC`,
     ),
     db.prepare(
       'SELECT office_id, COUNT(*) AS n FROM listings '
@@ -193,7 +193,7 @@ export async function findOfficeBySlug(
   const row = await db
     .prepare(
       `SELECT ${OFFICE_COLUMNS} FROM offices o `
-      + 'WHERE (o.slug = ? OR o.office_id = ?) AND o.deleted_at IS NULL',
+      + `WHERE (o.slug = ? OR o.office_id = ?) AND o.deleted_at IS NULL AND ${activeOfficeSql()}`,
     )
     .bind(slug, slug)
     .first<any>();
@@ -213,7 +213,7 @@ export async function findOfficeBySlug(
       + '(SELECT COUNT(*) FROM listing_agents la JOIN listings l '
       + '   ON l.listing_id = la.listing_id AND l.deleted_at IS NULL '
       + `   WHERE la.agent_id = a.agent_id AND l.status IN (${PUBLIC_STATUS_SQL})) AS listing_count `
-      + 'FROM agents a LEFT JOIN offices o ON o.office_id = a.office_id '
+      + `FROM agents a LEFT JOIN offices o ON o.office_id = a.office_id AND ${activeOfficeSql()} `
       + `WHERE a.office_id = ? AND ${pub.sql} `
       + 'ORDER BY a.full_name COLLATE NOCASE ASC',
     ).bind(...PUBLIC_STATUSES, officeId, ...pub.values),
@@ -240,7 +240,7 @@ export async function listAgents(db: D1Database): Promise<AgentSummary[]> {
       + '(SELECT COUNT(*) FROM listing_agents la JOIN listings l '
       + '   ON l.listing_id = la.listing_id AND l.deleted_at IS NULL '
       + `   WHERE la.agent_id = a.agent_id AND l.status IN (${PUBLIC_STATUS_SQL})) AS listing_count `
-      + 'FROM agents a LEFT JOIN offices o ON o.office_id = a.office_id '
+      + `FROM agents a LEFT JOIN offices o ON o.office_id = a.office_id AND ${activeOfficeSql()} `
       + `WHERE ${pub.sql} `
       + 'ORDER BY a.full_name COLLATE NOCASE ASC',
     )
@@ -269,7 +269,7 @@ export async function findAgentBySlug(
       + '(SELECT COUNT(*) FROM listing_agents la JOIN listings l '
       + '   ON l.listing_id = la.listing_id AND l.deleted_at IS NULL '
       + `   WHERE la.agent_id = a.agent_id AND l.status IN (${PUBLIC_STATUS_SQL})) AS listing_count `
-      + 'FROM agents a LEFT JOIN offices o ON o.office_id = a.office_id '
+      + `FROM agents a LEFT JOIN offices o ON o.office_id = a.office_id AND ${activeOfficeSql()} `
       + `WHERE (a.slug = ? OR a.agent_id = ?) AND ${pub.sql}`,
     )
     .bind(...PUBLIC_STATUSES, slug, slug, ...pub.values)
