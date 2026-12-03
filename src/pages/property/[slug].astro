@@ -123,7 +123,8 @@ const specs = listing
 const landSize = listing ? formatLandSize(listing.landSize, listing.landSizeUnit) : null;
 
 /*
- * Booked open homes and the auction, in the listing's own time zone. Live
+ * Booked open homes and the auction, in the listing's own time zone. One
+ * booking reads "Open time", several "Open times" (Zander, Figma 2028899240). Live
  * listings only: a sold or leased property has nothing left to attend.
  */
 const OPEN_FOR_INSPECTION = new Set(['forSale', 'underOffer', 'forRent']);
@@ -279,7 +280,7 @@ const telHref = (phone: string) => `tel:${phone.replace(/\s+/g, '')}`;
               {(openHomes.length > 0 || auctionWhen) && (
                 <section class="detail-block" aria-labelledby="inspect-heading">
                   <h2 class="block-heading" id="inspect-heading">
-                    {openHomes.length > 0 ? 'Open homes' : 'Auction'}
+                    {openHomes.length > 1 ? 'Open times' : openHomes.length === 1 ? 'Open time' : 'Auction'}
                   </h2>
                   {openHomes.length > 0 && (
                     <ul class="feature-list">
