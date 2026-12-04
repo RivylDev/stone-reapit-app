@@ -141,7 +141,12 @@ const auctionWhere = listing
   ? ([listing.auctionVenueDetails?.name, listing.auctionVenueDetails?.address]
       .filter(Boolean).join(', ') || listing.auctionVenue || null)
   : null;
-const listedOn = listing ? formatDate(listing.listedAt) : null;
+// Agentbox sometimes carries a listed date in the future (Innes Street showed its
+// auction day, 11 December, on 4th Dec). A listed date that has not happened yet
+// tells a buyer nothing true, so it only shows once it is today or earlier.
+const listedOn = listing && listing.listedAt && new Date(listing.listedAt).getTime() <= now.getTime()
+  ? formatDate(listing.listedAt)
+  : null;
 const soldOn = listing ? formatDate(listing.soldAt) : null;
 
 const title = listing
@@ -289,7 +294,7 @@ const telHref = (phone: string) => `tel:${phone.replace(/\s+/g, '')}`;
                   )}
                   {auctionWhen && (
                     <p class="auction-line">
-                      <strong>Auction</strong> {auctionWhen}{auctionWhere ? `, ${auctionWhere}` : ''}
+                      {openHomes.length > 0 && <strong>Auction</strong>} {auctionWhen}{auctionWhere ? `, ${auctionWhere}` : ''}
                     </p>
                   )}
                 </section>
