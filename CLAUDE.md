@@ -257,6 +257,30 @@ Exit: cards render with real seed data through DevLink props.
 
 Do not build these unless asked: authentication, property alerts, favourites, brochure PDF generation, the Webflow CMS sync writer, vendor reporting, map search, styling beyond what DevLink provides.
 
+## Code review
+
+Run the `code-reviewer` agent before every push to `staging` or `main` (added 15th Dec 2026). It
+reads the change and asks whether another developer, at Rivyl or at whoever runs the site after
+us, could take this repo over. There is no stack playbook for Astro on Webflow Cloud yet, so this
+file and `docs/ARCHITECTURE.md` are the standard. Brief it with the range (`origin/staging..HEAD`)
+and ask it to check these first:
+
+- **The hard rules above**, 1 to 8: string IDs, sandbox guard, sources only behind
+  `ListingSource`, server-rendered listing content, soft deletes, `raw_payload`, idempotent
+  upserts, no secrets.
+- **Private data never stored or shown:** staff `dateOfBirth` and `homeAddress`; documents only
+  when `webDisplay` is true and they are not private; confidential sold prices (including
+  `priceValue` in `/api/listings.json`).
+- **RateMyAgent reviews** (when built): never stored or cached, not crawlable, the RMA logo and
+  per-review links shown (contract review in the Stone review notes).
+- **Reapit access:** the key stays IP-locked; nothing calls Reapit from the Worker, and the import
+  scripts keep the first-load pacing and `filter[modifiedAfter]`.
+- **Handover:** `README.md`, `docs/ARCHITECTURE.md` and `.env.example` still match the code, and
+  each mapping from a Reapit field to the canonical type has a comment saying why.
+
+Findings come back as Must fix, Should fix and Nit, with a "Ready to hand over?" verdict. Fix the
+Must fix items before asking Eugene to push.
+
 ## Working style
 
 - Ask before adding a dependency.
